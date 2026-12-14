@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07030f">
+  <meta name="description" content="Neon Trail: a webcam workout runner. Step, jump, squat and star-jump through neon worlds.">
+  <title>Neon Trail - Move to Play</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-chip">
+        <span class="label">TIME</span><span id="hud-time" class="val">0:00</span>
+        <span id="hud-phase" class="phase">Warm-up</span>
+      </div>
+      <div class="hud-score">
+        <span id="hud-score">0</span>
+        <div class="combo-meter"><div id="hud-combo-fill"></div></div>
+        <span id="hud-combo"></span>
+      </div>
+      <div class="hud-chip right">
+        <span class="label">KCAL</span><span id="hud-kcal" class="val">0</span>
+        <span class="phase"><span id="hud-moves">0</span> moves</span>
+      </div>
+    </div>
+    <div id="hud-progress">
+      <div class="seg warm"></div><div class="seg work"></div><div class="seg cool"></div>
+      <div id="hud-progress-fill"></div>
+    </div>
+  </div>
+
+  <div id="cue" class="hidden"></div>
+
+  <div id="cam-wrap" class="hidden">
+    <canvas id="cam" width="320" height="240"></canvas>
+    <div id="cam-status">starting camera</div>
+  </div>
+  <video id="video" playsinline muted></video>
+
+  <div id="message" class="hidden"></div>
+
+  <!-- Main menu -->
+  <section id="menu" class="panel">
+    <header class="brand">
+      <h1>NEON<span>TRAIL</span></h1>
+      <p class="sub">The workout runner you play with your whole body.</p>
+    </header>
+
+    <div class="opt">
+      <div class="opt-label">Workout</div>
+      <div class="cards two" data-setting="mode">
+        <button class="card" data-value="runner">
+          <b>Runner</b><span>Step, jump, squat</span>
+        </button>
+        <button class="card" data-value="full">
+          <b>Full Body</b><span>+ star jumps, reaches, high knees</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="opt-label">Difficulty</div>
+      <div class="cards three" data-setting="difficulty">
+        <button class="card" data-value="easy"><b>Easy</b><span>Gentle pace</span></button>
+        <button class="card" data-value="medium"><b>Medium</b><span>Steady sweat</span></button>
+        <button class="card" data-value="hard"><b>Hard</b><span>Fast combos, deep reps</span></button>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="opt-label">Length</div>
+      <div class="cards four" data-setting="duration">
+        <button class="card small" data-value="120"><b>2</b><span>min</span></button>
+        <button class="card small" data-value="300"><b>5</b><span>min</span></button>
+        <button class="card small" data-value="600"><b>10</b><span>min</span></button>
+        <button class="card small" data-value="900"><b>15</b><span>min</span></button>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="opt-label">Map <span id="map-name" class="opt-hint"></span></div>
+      <div id="maps" class="maps" data-setting="theme"></div>
+    </div>
+
+    <details class="settings">
+      <summary>Camera &amp; settings</summary>
+      <div class="settings-grid">
+        <label>Camera
+          <select id="set-camera"><option value="">Front camera (default)</option></select>
+        </label>
+        <label>Sensitivity
+          <select id="set-sensitivity">
+            <option value="low">Low (bigger moves)</option>
+            <option value="medium">Medium</option>
+            <option value="high">High (smaller moves)</option>
+          </select>
+        </label>
+        <label>Tracking model
+          <select id="set-model">
+            <option value="lite">Lite (fast)</option>
+            <option value="full">Full (accurate)</option>
+          </select>
+        </label>
+        <label>Graphics
+          <select id="set-graphics">
+            <option value="high">High</option>
+            <option value="low">Low (phones, older laptops)</option>
+          </select>
+        </label>
+        <label>Body weight (kg, for calories)
+          <input id="set-weight" type="number" min="30" max="200" step="1">
+        </label>
+        <label class="check"><input type="checkbox" id="set-music"> Music</label>
+      </div>
+    </details>
+
+    <div class="buttons">
+      <button id="btn-camera" class="primary big">Start workout</button>
+      <button id="btn-keyboard">Keyboard test</button>
+    </div>
+
+    <ul class="legend">
+      <li><i style="--c:#ff9a3d"></i>Hurdle: jump</li>
+      <li><i style="--c:#22d3ee"></i>Beam: squat</li>
+      <li><i style="--c:#ff3d8b"></i>Wall: step aside</li>
+      <li class="fb"><i style="--c:#b6ff3d"></i>Star gate: star jump</li>
+      <li class="fb"><i style="--c:#d9a6ff"></i>Sky orbs: arms up</li>
+      <li class="fb"><i style="--c:#ffe14d"></i>Sprint zone: high knees</li>
+    </ul>
+    <p class="keys">Keys: arrows / WASD / space, J star jump, R reach, K knee, P pause, C recalibrate, V camera view, Esc end</p>
+
+    <div id="history"></div>
+  </section>
+
+  <!-- Camera setup -->
+  <section id="setup" class="panel hidden">
+    <h2>Get in position</h2>
+    <p class="sub">Prop your device at waist height, step back 2-3 m, and keep your whole body in view.</p>
+    <div class="setup-body">
+      <div id="cam-slot"></div>
+      <ul id="checks">
+        <li data-k="body"><i></i><span>Head to feet in view</span></li>
+        <li data-k="distance"><i></i><span id="check-distance">Good distance</span></li>
+        <li data-k="centred"><i></i><span>Centred in the frame</span></li>
+        <li data-k="light"><i></i><span>Enough light</span></li>
+      </ul>
+    </div>
+    <div id="setup-bar"><div></div></div>
+    <div class="buttons">
+      <button id="btn-setup-skip">Continue anyway</button>
+      <button id="btn-setup-back">Back</button>
+    </div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause" class="panel small hidden">
+    <h2>Paused</h2>
+    <div class="buttons">
+      <button id="btn-resume" class="primary">Resume</button>
+      <button id="btn-recal">Recalibrate</button>
+      <button id="btn-end">End session</button>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="panel hidden">
+    <h2 id="results-title">Session complete</h2>
+    <p id="results-sub" class="sub"></p>
+    <div id="results-grid"></div>
+    <div id="results-moves"></div>
+    <div class="buttons">
+      <button id="btn-retry" class="primary">Go again</button>
+      <button id="btn-again">Menu</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

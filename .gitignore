@@ -1,0 +1,14 @@
+# Recorded pose sessions (personal data)
+pose-session-*.json
+data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env / secrets (for the future coach backend)
+.env
+.env.*
+node_modules/
